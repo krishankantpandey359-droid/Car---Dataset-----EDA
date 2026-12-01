@@ -78,4 +78,4 @@ Car---Dataset-----EDA/
 ```
 
 ## Latest GitHub Actions validation
-Latest successful main-branch workflow run verified on 26 November 2026: [GitHub Actions run #45807604575](https://github.com/krishankantpandey359-droid/Car---Dataset-----EDA/actions/runs/45807604575). This confirms the configured automated checks, not every manual or deployment feature.
+Latest successful main-branch GitHub Actions run verified on 1 December 2026: [run #46621522263](https://github.com/krishankantpandey359-droid/Car---Dataset-----EDA/actions/runs/46621522263). This confirms the configured automated checks for that commit, not every manual or deployment feature.
