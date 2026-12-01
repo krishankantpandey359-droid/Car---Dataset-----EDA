@@ -1,5 +1,10 @@
 # Car Dataset Exploratory Data Analysis
 
+## GitHub Actions
+
+[![CI](https://github.com/krishankantpandey359-droid/Car---Dataset-----EDA/actions/workflows/notebook-validation.yml/badge.svg?branch=main)](https://github.com/krishankantpandey359-droid/Car---Dataset-----EDA/actions/workflows/notebook-validation.yml)
+
+
 ## Project overview
 This project explores a Kaggle Cars dataset with Python, Pandas, NumPy, Matplotlib, and Seaborn. It studies vehicle attributes and their associations with manufacturer suggested retail price (MSRP). It is an exploratory data analysis project, not a deployed price-prediction model.
 
@@ -76,6 +81,3 @@ Car---Dataset-----EDA/
 ├── requirements.txt
 └── README.md
 ```
-
-## Latest GitHub Actions validation
-Latest successful main-branch workflow run verified on 26 November 2026: [GitHub Actions run #45807604575](https://github.com/krishankantpandey359-droid/Car---Dataset-----EDA/actions/runs/45807604575). This confirms the configured automated checks, not every manual or deployment feature.
