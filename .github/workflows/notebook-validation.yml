@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate-and-execute:
@@ -80,12 +80,25 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Commit executed notebook outputs to main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+  commit-notebook:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate-and-execute
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Download executed notebook artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: car-eda-executed-notebook
+          path: artifact
+      - name: Commit verified notebook outputs
         run: |
-          cp "artifacts/car-eda-executed.ipynb" "Exploratory Data Analysis of Car Dataset.ipynb"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp "artifacts/car-eda-executed.ipynb" "Exploratory Data Analysis of Car Dataset.ipynb"
           git add "Exploratory Data Analysis of Car Dataset.ipynb"
           if ! git diff --cached --quiet; then
             git commit -m "chore: save verified notebook execution outputs"
