@@ -60,8 +60,15 @@ def test_iqr_filter_keeps_original_and_flags_extreme_value():
         "HP": [100, 110, 120, 130, 140, 1000],
         "Price": [10000, 11000, 12000, 13000, 14000, 90000],
     })
-    filtered, mask = iqr_sensitivity_filter(frame)
+    filtered, mask = iqr_sensitivity_filter(frame, columns=("HP", "Price"))
     assert mask.sum() == 1 and len(filtered) == 5 and len(frame) == 6
+
+
+def test_iqr_filter_default_columns_match_source_schema(cars):
+    filtered, mask = iqr_sensitivity_filter(cars)
+    assert mask.index.equals(cars.index)
+    assert len(filtered) + int(mask.sum()) == len(cars)
+    assert len(cars.columns.intersection(["Engine HP", "MSRP"])) == 2
 
 
 def test_iqr_filter_rejects_missing_columns(cars):
@@ -77,7 +84,7 @@ def test_iqr_filter_rejects_invalid_multiplier(cars):
 def test_iqr_filter_rejects_invalid_numeric_values():
     frame = pd.DataFrame({"HP": [100, 110, np.nan], "Price": [10000, 11000, 12000]})
     with pytest.raises(ValueError, match="finite numeric"):
-        iqr_sensitivity_filter(frame)
+        iqr_sensitivity_filter(frame, columns=("HP", "Price"))
 
 @pytest.mark.parametrize("multiplier", [True, False, "1.5", None])
 def test_iqr_filter_rejects_boolean_and_non_numeric_multiplier(cars, multiplier):
@@ -111,4 +118,4 @@ def test_data_quality_flags_separate_missing_from_invalid(cars):
 def test_iqr_filter_rejects_infinite_values():
     frame = pd.DataFrame({"HP": [100, 110, float("inf")], "Price": [10000, 11000, 12000]})
     with pytest.raises(ValueError, match="finite numeric"):
-        iqr_sensitivity_filter(frame)
+        iqr_sensitivity_filter(frame, columns=("HP", "Price"))
