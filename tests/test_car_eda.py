@@ -60,8 +60,15 @@ def test_iqr_filter_keeps_original_and_flags_extreme_value():
         "HP": [100, 110, 120, 130, 140, 1000],
         "Price": [10000, 11000, 12000, 13000, 14000, 90000],
     })
-    filtered, mask = iqr_sensitivity_filter(frame)
+    filtered, mask = iqr_sensitivity_filter(frame, columns=("HP", "Price"))
     assert mask.sum() == 1 and len(filtered) == 5 and len(frame) == 6
+
+
+def test_iqr_filter_default_columns_match_source_schema(cars):
+    filtered, mask = iqr_sensitivity_filter(cars)
+    assert mask.index.equals(cars.index)
+    assert len(filtered) + int(mask.sum()) == len(cars)
+    assert len(cars.columns.intersection(["Engine HP", "MSRP"])) == 2
 
 
 def test_iqr_filter_rejects_missing_columns(cars):
