@@ -69,7 +69,7 @@ def remove_exact_duplicates(frame: pd.DataFrame) -> pd.DataFrame:
 
 def iqr_sensitivity_filter(
     frame: pd.DataFrame,
-    columns: tuple[str, ...] = ("HP", "Price"),
+    columns: tuple[str, ...] = ("Engine HP", "MSRP"),
     multiplier: float = 1.5,
 ) -> tuple[pd.DataFrame, pd.Series]:
     """Return an IQR-filtered copy and row mask; original data stays unchanged."""
