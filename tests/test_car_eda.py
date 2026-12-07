@@ -118,4 +118,4 @@ def test_data_quality_flags_separate_missing_from_invalid(cars):
 def test_iqr_filter_rejects_infinite_values():
     frame = pd.DataFrame({"HP": [100, 110, float("inf")], "Price": [10000, 11000, 12000]})
     with pytest.raises(ValueError, match="finite numeric"):
-        iqr_sensitivity_filter(frame)
+        iqr_sensitivity_filter(frame, columns=("HP", "Price"))
