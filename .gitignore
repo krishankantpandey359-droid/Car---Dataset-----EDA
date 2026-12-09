@@ -33,3 +33,6 @@ env/
 Thumbs.db
 .vscode/
 .idea/
+
+# Generated dataset provenance manifests and workflow artifacts
+artifacts/

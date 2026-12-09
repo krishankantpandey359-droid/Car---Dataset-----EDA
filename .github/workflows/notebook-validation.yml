@@ -75,8 +75,10 @@ jobs:
       - name: Upload executed notebook
         uses: actions/upload-artifact@v6
         with:
-          name: car-eda-executed-notebook
-          path: artifacts/car-eda-executed.ipynb
+          name: car-eda-executed-notebook-and-dataset-manifest
+          path: |
+            artifacts/car-eda-executed.ipynb
+            artifacts/dataset_manifest.json
           if-no-files-found: error
           retention-days: 14
 
