@@ -168,3 +168,55 @@ def test_dataset_manifest_rejects_invalid_source_type_and_missing_file(tmp_path)
     }).to_csv(valid, index=False)
     with pytest.raises(ValueError, match="source_type"):
         build_dataset_manifest(valid, source_type=" ")
+
+
+
+@pytest.mark.parametrize("source_type", ["local_file", "colab_upload", "environment_override"])
+def test_dataset_manifest_does_not_claim_kaggle_licence_for_unverified_sources(
+    tmp_path, cars, source_type
+):
+    from src.car_eda import build_dataset_manifest
+
+    source = tmp_path / "cars.csv"
+    cars.to_csv(source, index=False)
+
+    manifest = build_dataset_manifest(source, source_type=source_type)
+
+    assert manifest["original_publisher"] is None
+    assert manifest["source_reference"] is None
+    assert manifest["dataset_version"] is None
+    assert manifest["licence_status"].startswith("unknown;")
+
+
+def test_dataset_manifest_records_kaggle_reference_only_for_pinned_source(tmp_path, cars):
+    from src.car_eda import build_dataset_manifest
+
+    source = tmp_path / "cars.csv"
+    cars.to_csv(source, index=False)
+
+    manifest = build_dataset_manifest(
+        source,
+        source_type="kaggle_versioned",
+        source_reference="CooperUnion/cardataset/versions/1",
+        dataset_version=1,
+    )
+
+    assert manifest["original_publisher"] == "CooperUnion"
+    assert manifest["source_reference"] == "CooperUnion/cardataset/versions/1"
+    assert manifest["dataset_version"] == 1
+    assert "Kaggle dataset page" in manifest["licence_status"]
+
+
+def test_dataset_manifest_requires_reference_for_kaggle_and_rejects_version_elsewhere(
+    tmp_path, cars
+):
+    from src.car_eda import build_dataset_manifest
+
+    source = tmp_path / "cars.csv"
+    cars.to_csv(source, index=False)
+
+    with pytest.raises(ValueError, match="source_reference is required"):
+        build_dataset_manifest(source, source_type="kaggle_versioned")
+
+    with pytest.raises(ValueError, match="only valid for kaggle_versioned"):
+        build_dataset_manifest(source, source_type="local_file", dataset_version=1)

@@ -112,9 +112,11 @@ def build_dataset_manifest(
     source_reference: str | None = None,
     dataset_version: int | None = None,
 ) -> dict:
-    """Fingerprint the exact CSV bytes and record only supplied source metadata.
+    """Fingerprint CSV bytes and avoid inferring provenance or reuse rights.
 
-    A checksum proves file identity/integrity, not ownership, accuracy or licence.
+    Kaggle publisher/licence references are recorded only for the pinned
+    Kaggle source. Local files and uploads retain unknown provenance/licence.
+    A checksum proves file identity/integrity, not ownership or licence.
     """
     path = Path(csv_path)
     if not path.is_file():
@@ -127,10 +129,15 @@ def build_dataset_manifest(
         or dataset_version < 1
     ):
         raise ValueError("dataset_version must be a positive integer or None.")
+    if source_type == "kaggle_versioned" and not source_reference:
+        raise ValueError("source_reference is required for kaggle_versioned data.")
+    if source_type != "kaggle_versioned" and dataset_version is not None:
+        raise ValueError("dataset_version is only valid for kaggle_versioned data.")
 
     payload = path.read_bytes()
     frame = pd.read_csv(path)
     validate_cars(frame)
+    is_kaggle_source = source_type == "kaggle_versioned"
     return {
         "file_name": path.name,
         "file_size_bytes": len(payload),
@@ -141,8 +148,12 @@ def build_dataset_manifest(
         "source_reference": source_reference,
         "dataset_version": dataset_version,
         "retrieval_date": None,
-        "original_publisher": "CooperUnion" if source_type == "kaggle_versioned" else None,
-        "licence_status": "refer to original Kaggle dataset page; not independently re-verified by this manifest",
+        "original_publisher": "CooperUnion" if is_kaggle_source else None,
+        "licence_status": (
+            "refer to original Kaggle dataset page; not independently re-verified by this manifest"
+            if is_kaggle_source
+            else "unknown; verify the original source and licence before reuse"
+        ),
         "interpretation": (
             "The SHA-256 fingerprint identifies the exact downloaded/local CSV bytes. "
             "It does not by itself establish publisher ownership, data accuracy or reuse rights."
