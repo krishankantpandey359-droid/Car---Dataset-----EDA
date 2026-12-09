@@ -52,7 +52,7 @@ The notebook applies the 1.5 × IQR rule to HP and Price only, then stores the f
 ## Run the notebook
 1. Clone or download this repository.
 2. Install the packages in `requirements.txt`.
-3. Optionally set `CARS_DATASET_PATH` or place `Cars_data.csv` in the working directory. Without a local file, KaggleHub downloads the public dataset in local Python/CI; Google Colab prompts for upload.
+3. Optionally set `CARS_DATASET_PATH` or place `Cars_data.csv` in the working directory. Without a local file, KaggleHub downloads Kaggle dataset version 1 in local Python/CI; Google Colab prompts for upload. The generated manifest fingerprints the exact file used for each run.
 4. Run `python -m pytest -q` to check the reusable data-quality helpers.
 5. Open the notebook in Jupyter or Google Colab and run all cells.
 
