@@ -119,3 +119,52 @@ def test_iqr_filter_rejects_infinite_values():
     frame = pd.DataFrame({"HP": [100, 110, float("inf")], "Price": [10000, 11000, 12000]})
     with pytest.raises(ValueError, match="finite numeric"):
         iqr_sensitivity_filter(frame, columns=("HP", "Price"))
+
+
+def test_dataset_manifest_fingerprints_exact_csv_bytes(tmp_path, cars):
+    import hashlib
+    import json
+
+    from src.car_eda import write_dataset_manifest
+
+    source = tmp_path / "cars.csv"
+    target = tmp_path / "artifacts" / "dataset_manifest.json"
+    cars.to_csv(source, index=False)
+
+    manifest = write_dataset_manifest(
+        source,
+        target,
+        source_type="local_file",
+        source_reference=None,
+        dataset_version=None,
+    )
+
+    payload = source.read_bytes()
+    saved = json.loads(target.read_text(encoding="utf-8"))
+    assert manifest == saved
+    assert saved["file_size_bytes"] == len(payload)
+    assert saved["sha256"] == hashlib.sha256(payload).hexdigest()
+    assert saved["rows"] == len(cars)
+    assert saved["columns"] == cars.columns.tolist()
+    assert saved["dataset_version"] is None
+    assert saved["retrieval_date"] is None
+
+
+def test_dataset_manifest_rejects_invalid_source_type_and_missing_file(tmp_path):
+    from src.car_eda import build_dataset_manifest
+
+    with pytest.raises(FileNotFoundError):
+        build_dataset_manifest(tmp_path / "missing.csv", source_type="local_file")
+
+    invalid = tmp_path / "cars.csv"
+    pd.DataFrame({"Make": ["A"]}).to_csv(invalid, index=False)
+    with pytest.raises(ValueError, match="missing required columns"):
+        build_dataset_manifest(invalid, source_type="local_file")
+
+    valid = tmp_path / "valid.csv"
+    pd.DataFrame({
+        "Make": ["A"], "Model": ["M"], "Year": [2020],
+        "Engine HP": [100], "MSRP": [10000],
+    }).to_csv(valid, index=False)
+    with pytest.raises(ValueError, match="source_type"):
+        build_dataset_manifest(valid, source_type=" ")
