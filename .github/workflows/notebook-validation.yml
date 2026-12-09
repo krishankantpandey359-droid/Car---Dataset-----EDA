@@ -95,7 +95,7 @@ jobs:
       - name: Download executed notebook artifact
         uses: actions/download-artifact@v6
         with:
-          name: car-eda-executed-notebook
+          name: car-eda-executed-notebook-and-dataset-manifest
           path: artifact
       - name: Commit verified notebook outputs
         run: |
