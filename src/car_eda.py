@@ -1,5 +1,9 @@
-"""Reusable data-quality and outlier helpers for the Cars EDA project."""
+"""Reusable data-quality, provenance and outlier helpers for the Cars EDA project."""
 from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -30,12 +34,7 @@ def validate_cars(frame: pd.DataFrame) -> None:
 
 
 def data_quality_flags(frame: pd.DataFrame) -> pd.DataFrame:
-    """Count missing, non-numeric, non-finite and non-positive values per field.
-
-    Non-positive counts apply only to values successfully parsed as finite
-    numbers. Invalid/missing values are reported separately, never silently
-    treated as valid measurements.
-    """
+    """Count missing, non-numeric, non-finite and non-positive values per field."""
     validate_cars(frame)
     records = []
     for column, non_positive_label in QUALITY_COLUMNS.items():
@@ -104,3 +103,72 @@ def iqr_sensitivity_filter(
         | (numeric > q3 + multiplier * spread)
     ).any(axis=1)
     return frame.loc[~mask].copy(), mask
+
+
+def build_dataset_manifest(
+    csv_path: str | Path,
+    *,
+    source_type: str,
+    source_reference: str | None = None,
+    dataset_version: int | None = None,
+) -> dict:
+    """Fingerprint the exact CSV bytes and record only supplied source metadata.
+
+    A checksum proves file identity/integrity, not ownership, accuracy or licence.
+    """
+    path = Path(csv_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Dataset file does not exist: {path}")
+    if not isinstance(source_type, str) or not source_type.strip():
+        raise ValueError("source_type must be a non-empty string.")
+    if dataset_version is not None and (
+        isinstance(dataset_version, bool)
+        or not isinstance(dataset_version, int)
+        or dataset_version < 1
+    ):
+        raise ValueError("dataset_version must be a positive integer or None.")
+
+    payload = path.read_bytes()
+    frame = pd.read_csv(path)
+    validate_cars(frame)
+    return {
+        "file_name": path.name,
+        "file_size_bytes": len(payload),
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "rows": int(len(frame)),
+        "columns": [str(column) for column in frame.columns],
+        "source_type": source_type,
+        "source_reference": source_reference,
+        "dataset_version": dataset_version,
+        "retrieval_date": None,
+        "original_publisher": "CooperUnion" if source_type == "kaggle_versioned" else None,
+        "licence_status": "refer to original Kaggle dataset page; not independently re-verified by this manifest",
+        "interpretation": (
+            "The SHA-256 fingerprint identifies the exact downloaded/local CSV bytes. "
+            "It does not by itself establish publisher ownership, data accuracy or reuse rights."
+        ),
+    }
+
+
+def write_dataset_manifest(
+    csv_path: str | Path,
+    output_path: str | Path,
+    *,
+    source_type: str,
+    source_reference: str | None = None,
+    dataset_version: int | None = None,
+) -> dict:
+    """Write a JSON provenance/integrity manifest for one loaded CSV."""
+    manifest = build_dataset_manifest(
+        csv_path,
+        source_type=source_type,
+        source_reference=source_reference,
+        dataset_version=dataset_version,
+    )
+    destination = Path(output_path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    return manifest
